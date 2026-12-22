@@ -1,0 +1,64 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lumière de la Parole</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#282B4A">
+<style>
+@font-face{font-family:NU;src:url(nu.woff2);font-weight:200 1000}
+:root{--m:#282B4A;--v:#EEEBDA}
+*{-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--v);color:var(--m);font:17px/1.65 NU,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 18px 48px;animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font-size:2rem;font-weight:800;line-height:1.15;letter-spacing:-.02em;margin:.4em 0}h2{font-size:1.25rem;font-weight:800;margin:1.4em 0 .4em}
+a{color:inherit}.back{display:inline-block;padding:10px 14px;margin:-6px 0 6px -14px;font-weight:700;text-decoration:none;opacity:.7}
+.c,table{display:block;background:#fff;border-radius:20px;padding:16px 18px;margin:12px 0;text-decoration:none;box-shadow:0 1px 2px #282B4A14,0 8px 24px #282B4A0f;border:0}
+table{display:table;width:100%;box-sizing:border-box;border-collapse:collapse;border-left:5px solid var(--k,#282B4A)}td,th{padding:4px;vertical-align:top;text-align:left}
+a.c{border-left:5px solid var(--k,#282B4A);transition:transform .15s}a.c:active{transform:scale(.98)}
+.home{min-height:88vh;display:flex;flex-direction:column;justify-content:center}.home h1{font-size:2.4rem}.home p{opacity:.65;margin:0 0 20px;font-size:1.1rem}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.t{display:flex;flex-direction:column;gap:14px;min-height:150px;padding:18px;border-radius:24px;background:#fff;text-decoration:none;font-weight:800;font-size:1.05rem;box-shadow:0 8px 24px #282B4A12;transition:transform .15s}.t:active{transform:scale(.97)}
+.t i{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--k);color:#fff;margin-bottom:auto}.t svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+progress{width:100%;height:8px;border-radius:8px;accent-color:var(--k,#3d7a5a)}small{opacity:.65}
+button,.b{font:inherit;font-weight:700;background:var(--m);color:var(--v);border:0;border-radius:14px;padding:13px 18px;margin:4px 6px 4px 0;text-decoration:none;display:inline-block;min-height:24px}
+textarea{width:100%;box-sizing:border-box;min-height:220px;font:inherit;padding:16px;border:0;border-radius:20px;background:#fff;box-shadow:0 8px 24px #282B4A12;outline:none;resize:vertical}
+input[type=checkbox]{width:26px;height:26px;vertical-align:middle;margin-right:10px;accent-color:#3d7a5a}.rech{--k:#3f6fa8}.appr{--k:#c08a20}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}.cal b,.cal span{padding:6px 0;border-radius:10px}.cal b{background:#3d7a5a;color:#fff}.ring{width:150px;height:150px;border-radius:50%;margin:16px auto;display:grid;place-items:center;font-weight:800;font-size:1.6rem}.ring b{background:var(--v);width:112px;height:112px;border-radius:50%;display:grid;place-items:center}
+</style><main id="m"></main>
+<script src="data.js"></script><script>
+const COL=['#8a4f9e','#b23a48','#d0702a','#3d7a5a','#2f7f8f','#6b5b3e','#3f6fa8'];
+let S={done:{},notes:{},last:null},db;
+const all=DATA.flatMap((p,i)=>p.s.map(d=>({...d,p:i}))),days=all.filter(d=>d.day);
+const iso=d=>d.toLocaleDateString('sv'),save=()=>db&&db.transaction('k','readwrite').objectStore('k').put(S,'s');
+const count=a=>a.filter(d=>S.done[d.id]).length;
+const bar=a=>`<progress max="${a.length||1}" value="${count(a)}"></progress><small>${count(a)} / ${a.length} jours</small>`;
+const card=(h,t,x='',i)=>`<a class="c" style="--k:${COL[i%7]||'#282B4A'}" href="${h}"><b>${t}</b><br>${x}</a>`;
+function streak(){const s=new Set(Object.values(S.done));let d=new Date(),n=0;if(!s.has(iso(d)))d.setDate(d.getDate()-1);while(s.has(iso(d))){n++;d.setDate(d.getDate()-1)}return n}
+function render(){
+ const [v,id]=location.hash.slice(1).split('/'),m=document.getElementById('m');let h='';
+ const next=all.find(d=>d.id===S.last)||days[0];
+ if(v==='parts')h='<h1>Les sept parties</h1>'+DATA.map((p,i)=>card('#part/'+i,p.t,bar(p.s.filter(d=>d.day)),i)).join('');
+ else if(v==='part'){const p=DATA[id];h=`<h1>${p.t}</h1>${bar(p.s.filter(d=>d.day))}`+p.s.map(d=>card('#day/'+d.id,(S.done[d.id]?'✅ ':'')+d.t,'',+id)).join('')}
+ else if(v==='day'){const d=all.find(x=>x.id===id),n=all.indexOf(d),a=all[n-1],b=all[n+1];S.last=id;save();
+  h=`<a class="back" href="#part/${d.p}">‹ Retour à la partie</a><h2>${d.t}</h2>${bar(DATA[d.p].s.filter(x=>x.day))}<div id="txt">${d.h}</div>`+
+  (d.day?`<label class="c"><input type="checkbox" id="ok" ${S.done[id]?'checked':''}> Méditation accomplie</label>`:'')+
+  `<h2>Mes notes</h2><textarea id="note" placeholder="Ce que je retiens aujourd’hui…"></textarea><p>${a?`<a class="b" href="#day/${a.id}">Jour précédent</a>`:''}${b?`<a class="b" href="#day/${b.id}">Jour suivant</a>`:''}</p>`}
+ else if(v==='valid'){const n=days.find(d=>!S.done[d.id]),rec=days.filter(d=>S.done[d.id]).sort((a,b)=>S.done[b.id]<S.done[a.id]?-1:1).slice(0,5);
+  h='<h1>Validation quotidienne</h1>'+(n?card('#day/'+n.id,'À accomplir : '+n.t,'Ouvrir la méditation',n.p)+`<label class="c"><input type="checkbox" id="vk"> Méditation accomplie</label>`:'<p>Toutes les journées sont accomplies.</p>')+(rec.length?'<h2>Dernières validations</h2>'+rec.map(d=>card('#day/'+d.id,'✅ '+d.t,S.done[d.id],d.p)).join(''):'');if(n)setTimeout(()=>{document.getElementById('vk').onchange=()=>{S.done[n.id]=iso(new Date());S.last=n.id;save();render()}})}
+ else if(v==='notes'){const l=all.filter(d=>S.notes[d.id]);h='<h1>Mon carnet</h1>'+(l.length?l.map(d=>card('#day/'+d.id,d.t,'',d.p)).join(''):'<p>Aucune note. Ouvrez une journée pour écrire la première.</p>')}
+ else if(v==='stats'){const n=count(days),pc=Math.round(100*n/days.length),now=new Date(),y=now.getFullYear(),mo=now.getMonth(),dates=days.map(d=>S.done[d.id]).filter(Boolean),set=new Set(dates);
+  const lundi=new Date();lundi.setDate(lundi.getDate()-(lundi.getDay()+6)%7);
+  h=`<h1>Ma progression</h1><div class="ring" style="background:conic-gradient(#3d7a5a ${pc}%,#d9d5bf 0)"><b>${pc} %</b></div>
+  <p class="c">${n} journées accomplies, ${days.length-n} restantes<br>Série en cours : ${streak()} jour(s)<br>Cette semaine : ${dates.filter(x=>x>=iso(lundi)).length} validation(s)<br>Ce mois : ${dates.filter(x=>x.startsWith(iso(now).slice(0,7))).length} validation(s)</p>
+  <h2>${now.toLocaleDateString('fr',{month:'long',year:'numeric'})}</h2><div class="cal">${'<span></span>'.repeat((new Date(y,mo,1).getDay()+6)%7)}${Array.from({length:new Date(y,mo+1,0).getDate()},(_,i)=>set.has(iso(new Date(y,mo,i+1)))?`<b>${i+1}</b>`:`<span>${i+1}</span>`).join('')}</div>`+
+  DATA.map((p,i)=>`<div class="c" style="--k:${COL[i%7]}">${p.t}<br>${bar(p.s.filter(d=>d.day))}</div>`).join('')+
+  '<h2>Sauvegarde</h2><button id="exp">Sauvegarder mes données</button><label class="b">Restaurer<input type="file" id="imp" accept=".json" hidden></label>'}
+ else h=`<div class="home"><h1>Lumière de la Parole</h1><p>Bienvenue. Commençons notre méditation.</p><div class="g"><a class="t" style="--k:#8a4f9e" href="#parts"><i><svg viewBox="0 0 24 24"><path d="M2 5c3-1 7-1 10 2 3-3 7-3 10-2v14c-3-1-7-1-10 2-3-3-7-3-10-2z"/><path d="M12 7v14"/></svg></i>Méditation</a><a class="t" style="--k:#3d7a5a" href="#valid"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></svg></i>Validation quotidienne</a><a class="t" style="--k:#3f6fa8" href="#stats"><i><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i>Statistiques</a><a class="t" style="--k:#d0702a" href="#notes"><i><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></i>Notes du jour</a></div></div>`;
+ m.innerHTML=(v?'<a class="back" href="#">‹ Accueil</a>':'')+h;scrollTo(0,0);
+ const $=x=>document.getElementById(x);
+ if($('txt'))for(const e of $('txt').children){const t=e.textContent.trim();if(t==='RECHERCHE'||t==='À APPRENDRE'){const u=e.nextElementSibling;if(u)u.className='c '+(t==='RECHERCHE'?'rech':'appr')}}
+ if($('ok'))$('ok').onchange=e=>{e.target.checked?S.done[id]=iso(new Date()):delete S.done[id];save();render()};
+ if($('note')){$('note').value=S.notes[id]||'';$('note').oninput=e=>{e.target.value?S.notes[id]=e.target.value:delete S.notes[id];save()}}
+ if($('exp'))$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='lumiere-sauvegarde.json';a.click()};
+ if($('imp'))$('imp').onchange=async e=>{try{const x=JSON.parse(await e.target.files[0].text());if(!x.done||!x.notes)throw 0;S=x;save();render()}catch{e.target.parentNode.textContent='Fichier non reconnu : choisissez lumiere-sauvegarde.json'}};
+}
+const r=indexedDB.open('lumiere',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');
+r.onsuccess=()=>{db=r.result;const g=db.transaction('k').objectStore('k').get('s');g.onsuccess=()=>{S=g.result||S;onhashchange=render;render()}};
+r.onerror=()=>{onhashchange=render;render()};
+navigator.serviceWorker&&navigator.serviceWorker.register('sw.js');navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+</script></html>
